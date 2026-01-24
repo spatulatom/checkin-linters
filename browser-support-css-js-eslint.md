@@ -1,341 +1,332 @@
-# Browser Support: CSS (for ex Tailwind CSS v4) + JavaScript
+# Browser Compatibility Verification Guide
 
-> A practical guide to understanding and checking browser compatibility in modern web projects.
-
----
-
-## The Framework: Three Categories of Tools
-
-Every web project has tools that fall into three categories. Understanding which role each tool plays clarifies the entire browser compatibility picture:
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│  1. ECOSYSTEM (Build & Run)                                         │
-│     "What produces my output?"                                      │
-│     → Vite/esbuild, Next.js/SWC, Tailwind, TypeScript              │
-├─────────────────────────────────────────────────────────────────────┤
-│  2. LINTING (Code Quality)                                          │
-│     "What checks code quality?"                                     │
-│     → ESLint core, Prettier, TypeScript type-checking              │
-├─────────────────────────────────────────────────────────────────────┤
-│  3. CHECKING (Browser Compatibility)                                │
-│     "What verifies browser support?"                                │
-│     ├── 3a: Config Investigation (indirect)                        │
-│     │       "What are tools configured to target?"                  │
-│     │       → browserslist, vite.config.js, package.json           │
-│     └── 3b: Output Measurement (direct)                             │
-│             "What does the output actually require?"                │
-│             → es-check, doiuse, eslint-plugin-compat               │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
-**Why this matters:** Most confusion comes from conflating these categories. ESLint core (category 2) doesn't check browser support. `npx browserslist` (category 3a) doesn't tell you what your build actually outputs.
-
-> **Note:** This model describes _roles_, not rigid categories. Tools can wear multiple hats — ESLint with `eslint-plugin-compat` spans categories 2 and 3b.
+**Version:** 2.0 | **Last Updated:** January 2026
 
 ---
 
 ## Table of Contents
 
-1. [Ecosystem: Build Tools](#1-ecosystem-build-tools)
-2. [Linting: Code Quality Tools](#2-linting-code-quality-tools)
-3. [Checking: Browser Compatibility](#3-checking-browser-compatibility)
-   - [3a: Config Investigation (Indirect)](#3a-config-investigation-indirect)
-   - [3b: Output Measurement (Direct)](#3b-output-measurement-direct)
-4. [Key Concepts: Syntax vs APIs vs CSS Features](#4-key-concepts-syntax-vs-apis-vs-css-features)
-5. [Common Misconceptions](#5-common-misconceptions)
-6. [Limitations to Be Aware Of](#6-limitations-to-be-aware-of)
-7. [Quick Reference](#7-quick-reference)
-8. [Appendix: Complete Config Files](#appendix-complete-config-files-copypaste-ready)
-   - [Quick Audit Commands (3b)](#quick-audit-commands-3b)
-   - [ESLint Config (Next.js)](#eslint-config-eslintconfigmjs)
-   - [Stylelint Config](#stylelint-config-stylelintrcjson)
-   - [Vite Project Variant](#vite-project-variant-eslintconfigmjs)
+1. [Goal](#1-goal)
+2. [Context](#2-context)
+3. [Constraints](#3-constraints)
+4. [Procedure](#4-procedure)
+5. [Output Contract](#5-output-contract)
+6. [Checklist](#6-checklist)
+7. [Reference Tables](#7-reference-tables)
+8. [Complete Configuration Files](#8-complete-configuration-files)
+9. [Common Misconceptions](#9-common-misconceptions-for-llms)
 
 ---
 
-## 1. Ecosystem: Build Tools
+## 1. Goal
 
-> **Question answered:** "What produces my output?"
+**Establish a complete browser compatibility verification workflow** - from discovering current defaults through real-time development feedback to final build validation.
 
-These tools transform and bundle your code. They determine the **actual syntax level** of your output.
+### Phase 1: Discover & Configure Browser Support Settings
 
-### JavaScript Build Tools
+**Do this to:**
 
-| Tool             | Role                  | Browser Target Config                   |
-| ---------------- | --------------------- | --------------------------------------- |
-| **Vite/esbuild** | Bundler + transpiler  | `build.target` in vite.config.js        |
-| **Next.js/SWC**  | Bundler + transpiler  | `browserslist` in package.json          |
-| **TypeScript**   | Type-checker (noEmit) | N/A (doesn't transform in Vite/Next.js) |
+- Identify what browsers your build tools currently target (the defaults)
+- Determine which defaults can be overridden and which are hardcoded
+- Configure browser targets to match your project requirements
 
-**Key insight:** In modern setups, TypeScript with `noEmit: true` only type-checks. The bundler handles all syntax transformation.
+**Answer these questions:**
 
-### CSS Build Tools
+- What browser versions does Vite/Next.js output support by default?
+- Can Tailwind CSS v4's browser targets be changed? (No - hardcoded to Safari 16.4+, Chrome 111+, Firefox 128+)
+- Where do you configure targets that CAN be overridden?
 
-| Tool              | Role            | Browser Target                                      |
-| ----------------- | --------------- | --------------------------------------------------- |
-| **Tailwind v4**   | Utility CSS     | Hardcoded (Safari 16.4+, Chrome 111+, Firefox 128+) |
-| **Lightning CSS** | CSS transformer | Hardcoded by Tailwind                               |
-| **Autoprefixer**  | Vendor prefixes | Uses browserslist                                   |
+**Create:**
 
-**⚠️ Tailwind v4 ignores browserslist entirely.** Its browser targets are hardcoded and not configurable.
+- `.browserslistrc` file with your target browsers (for tools that respect it)
+- Documentation showing which tools ignore your configuration
+- Acceptance document for any hardcoded targets (e.g., Tailwind v4)
 
-### Default Browser Targets
+### Phase 2: Real-Time Feedback for Source Code
 
-#### Tailwind v4 CSS (Hardcoded)
+**Enable:**
 
-| Browser    | Minimum Version |
-| ---------- | --------------- |
-| Safari/iOS | 16.4+           |
-| Chrome     | 111+            |
-| Firefox    | 128+            |
+- Instant compatibility warnings as you write code
+- Detection of incompatible APIs and CSS features during development
+- Editor integration for immediate feedback
 
-#### Vite/esbuild JavaScript
+**Achieve:**
 
-Default target: **ES2020** (or `baseline-widely-available` in Vite 6+)
+- ESLint warns about unsupported JavaScript APIs in VS Code (e.g., `structuredClone()` in Safari < 15.4)
+- Stylelint warns about unsupported CSS features (e.g., `container-queries` in Chrome < 105)
+- Developers fix issues before committing code
 
-| ES Target | Safari | Chrome | Firefox |
-| --------- | ------ | ------ | ------- |
-| `es2020`  | 14+    | 80+    | 72+     |
-| `es2018`  | 12+    | 71+    | 78+     |
-| `es2015`  | 10+    | 51+    | 54+     |
+**Configure:**
 
-### Configuring Build Output
+- `eslint-plugin-compat` for JavaScript API checking
+- Stylelint plugin for CSS feature checking
+- Editor integration (make warnings visible in IDE)
+
+### Phase 3: Validate Build Output (Source of Truth)
+
+**Verify:**
+
+- Build output (including dependencies) meets browser requirements
+- No compatibility issues from third-party packages
+- Automated pre-deployment verification runs
+
+**Ensure:**
+
+- Build output JavaScript checked for incompatible APIs
+- Build output CSS checked for unsupported features
+- CI/CD pipeline fails if compatibility violations detected
+
+**Create:**
+
+- npm scripts for checking build output
+- CI/CD workflow integration
+- Zero compatibility warnings in production builds
+
+### Success Criteria
+
+✅ **Configuration Phase - Verify:**
+
+- Browser support targets documented (minimum versions)
+- All configurable tools set to correct targets
+- Hardcoded tool targets documented and accepted
+
+✅ **Development Phase - Confirm:**
+
+- Real-time warnings appear in editor for incompatible code
+- `npm run lint:compat` runs successfully before commits
+- Source code passes compatibility checks
+
+✅ **Deployment Phase - Ensure:**
+
+- Build output verification runs in CI/CD
+- No compatibility regressions from dependencies
+- Incompatible code automatically blocked from production
+
+---
+
+## 2. Context
+
+### Understand These Concepts
+
+Recognize that modern web development involves distinct layers with different compatibility concerns:
+
+| Layer                      | Role                       | Browser Compatibility                   |
+| -------------------------- | -------------------------- | --------------------------------------- |
+| **Build Tools**            | Transform source to output | Configurable per tool (see Constraints) |
+| **Linters**                | Check code quality         | NO browser checking by default          |
+| **Compatibility Checkers** | Verify browser support     | Phase 2 & 3 tools                       |
+
+### Key Vocabulary
+
+| Term              | Definition                                         | Example                           |
+| ----------------- | -------------------------------------------------- | --------------------------------- |
+| **Syntax**        | Language grammar rules                             | `?.`, `??`, arrow functions       |
+| **API**           | Runtime functions/objects                          | `fetch()`, `IntersectionObserver` |
+| **CSS Feature**   | CSS property, value, or at-rule                    | `display: grid`, `@layer`         |
+| **Transpilation** | Converting modern syntax to older equivalent       | `?.` → ternary operator           |
+| **Polyfill**      | JavaScript code that provides missing browser APIs | `core-js` for `structuredClone()` |
+
+### Critical Distinction: Syntax vs APIs
+
+```
+SYNTAX (Grammar)               →  HANDLED BY BUILD TOOLS
+- Optional chaining: obj?.prop     Automatically transpiled by bundler
+- Nullish coalescing: a ?? b       Bundler converts to older syntax
+- Private fields: #property        Transformed during build
+
+APIs (Vocabulary)              →  YOUR RESPONSIBILITY TO CHECK
+- fetch()                          Runs as-is, no transformation
+- structuredClone()                Not polyfilled by bundlers
+- IntersectionObserver             Runtime feature, not syntax
+```
+
+**Key Insight:** Build tools transpile syntax automatically based on their target configuration. APIs run unchanged and must be checked separately with compatibility tools.
+
+---
+
+## 3. Constraints
+
+### Hard Constraints (Cannot Be Changed)
+
+| Tool/Feature        | Constraint                                                      | Impact                                                                                                              |
+| ------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Tailwind CSS v4** | Hardcoded to Safari 16.4+, Chrome 111+, Firefox 128+            | Cannot be configured via browserslist or any config file                                                            |
+| **Bundlers & APIs** | Do NOT polyfill JavaScript APIs                                 | APIs like `fetch()`, `IntersectionObserver` run as written - you must add polyfills manually or check compatibility |
+| **Data Sources**    | eslint-plugin-compat uses MDN data, stylelint uses caniuse-lite | Databases may lag behind and update at different rates                                                              |
+
+### Soft Constraints (Configurable)
+
+| Aspect                        | Configuration Method                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| **Vite JS Target**            | `build.target` in vite.config.js                                               |
+| **Next.js JS Target**         | `browserslist` in package.json                                                 |
+| **ESLint Browser Targets**    | `.browserslistrc` or `browserslist` in package.json (NOT in eslint.config.js)  |
+| **Stylelint Browser Targets** | `browsers` array in .stylelintrc.json (or browserslist - but see Known Issues) |
+
+### Known Issues (As of January 2026)
+
+1. **eslint-plugin-compat:**
+   - Ignores `settings.browsers` in eslint.config.js (MUST use .browserslistrc)
+   - `requestIdleCallback` detection inconsistent (#648)
+
+2. **stylelint-no-unsupported-browser-features v8.0.5:**
+   - VS Code extension ignores `.browserslistrc` (CLI works correctly)
+   - Workaround: Use inline `browsers` array in .stylelintrc.json
+
+3. **ESLint static analysis limitation:**
+   - Cannot detect fallbacks (will warn even if you handle incompatibility properly)
+   - Solution: Add `// eslint-disable-next-line compat/compat` for intentional usage with fallbacks
+
+---
+
+## 4. Procedure
+
+### Implementation Path
+
+Choose based on your needs:
+
+- **Path A:** Quick one-time audit → Phase 1 + 3 only
+- **Path B:** Full ongoing enforcement → All 3 phases
+- **Path C:** Add CI/CD automation → Phase 3 in pipeline
+
+---
+
+### Phase 1: Discover & Configure Browser Targets
+
+**Step 1.1: Discover What Each Tool Actually Targets**
+
+⚠️ **Critical:** Understand that `npx browserslist` only shows the browserslist query result. It does NOT tell you what Vite, Tailwind, or other tools actually target if they ignore browserslist.
+
+🚨 **BLIND SPOT:** Recognize that Phase 1 only discovers **syntax targets** (ES2020 = `?.`, `??`, etc.). You remain **completely blind** to **JavaScript APIs** (fetch, IntersectionObserver, structuredClone) until Phase 2. Build tools transpile syntax but leave APIs unchanged—no discovery mechanism exists for APIs, only verification via eslint-plugin-compat.
+
+| Tool                | How to Discover                                           | Default if Not Configured                            |
+| ------------------- | --------------------------------------------------------- | ---------------------------------------------------- |
+| **Vite JS**         | Check `build.target` in vite.config.js                    | ES2020 (Safari 14+, Chrome 80+, Firefox 72+)         |
+| **Next.js JS**      | Check `browserslist` in package.json or .browserslistrc   | `"defaults"` query → run `npx browserslist defaults` |
+| **Tailwind v4 CSS** | Cannot be configured - hardcoded                          | Safari 16.4+, Chrome 111+, Firefox 128+              |
+| **JS APIs** 👁️      | **Cannot discover** - need Phase 2 (eslint-plugin-compat) | Unknown until you check                              |
+
+**Step 1.2: Document Your Discoveries**
+
+Record what you discovered in this table:
+
+| Tool            | Discovered Current Target                           | Desired Target                     | Gap?                   |
+| --------------- | --------------------------------------------------- | ---------------------------------- | ---------------------- |
+| Vite JS         | (e.g., ES2020 default or configured value)          | (e.g., ES2020)                     | ✅ Match / ❌ Mismatch |
+| Next.js JS      | (e.g., "defaults" or configured query)              | (e.g., chrome >= 90, safari >= 14) | ✅ / ❌                |
+| Tailwind v4 CSS | Safari 16.4+, Chrome 111+, Firefox 128+ (hardcoded) | (e.g., safari >= 14)               | ⚠️ Constraint          |
+
+**Example Completed:**
+| Tool | Discovered Current Target | Desired Target | Gap? |
+|------|--------------------------|----------------|------|
+| Vite JS | ES2020 (default) | ES2020 | ✅ Match |
+| Next.js JS | No config → defaults (Chrome 109+, Safari 15.6+) | chrome >= 90, safari >= 14 | ❌ Need config |
+| Tailwind v4 CSS | Safari 16.4+ (hardcoded) | safari >= 14 desired | ⚠️ Can't change - accept or replace Tailwind |
+
+**Step 1.3: Create Browser Target Configuration**
+
+Create `.browserslistrc`:
+
+```
+chrome >= 90
+firefox >= 88
+safari >= 14
+edge >= 90
+```
+
+**Step 1.4: Configure Build Tools**
+
+For Vite:
 
 ```javascript
 // vite.config.js
 export default defineConfig({
   build: {
-    // Option 1: ES version
-    target: "es2018",
-
-    // Option 2: Specific browsers
-    target: ["safari12", "chrome80", "firefox72"],
-
-    // Option 3: Latest (minimal transpilation)
-    target: "esnext",
+    target: ["safari14", "chrome90", "firefox88"],
   },
 });
 ```
 
----
-
-## 2. Linting: Code Quality Tools
-
-> **Question answered:** "What checks code quality?"
-
-These tools analyze your code for errors, style issues, and best practices. **They don't check browser compatibility by default.**
-
-| Tool            | What It Checks                               |
-| --------------- | -------------------------------------------- |
-| **ESLint core** | Unused variables, syntax errors, code style  |
-| **Prettier**    | Formatting (indentation, quotes, semicolons) |
-| **TypeScript**  | Type errors, type safety                     |
-
-**Critical distinction:** ESLint core does NOT check browser compatibility. That requires adding `eslint-plugin-compat` (which moves ESLint into category 3b).
-
----
-
-## 3. Checking: Browser Compatibility
-
-> **Question answered:** "What verifies browser support?"
-
-This splits into two approaches:
-
-### 3a: Config Investigation (Indirect)
-
-> **Question answered:** "What are my tools _configured_ to target?"
-
-This is **indirect** — you're reading config files and querying what tools _claim_ to target, not measuring actual output.
-
-#### The Browserslist Query
-
-```powershell
-npx browserslist
-```
-
-**What it tells you:**
-
-- That browserslist is installed
-- Your configured query (or defaults)
-- A list of browser versions matching that query
-
-**What it DOESN'T tell you:**
-
-- What your build actually outputs
-- Which tools actually use this list
-
-#### Who Uses Browserslist?
-
-```
-┌─────────────────────────────────────┐
-│     browserslist config/query       │
-│  (.browserslistrc or package.json)  │
-└──────────────┬──────────────────────┘
-               │
-    ┌──────────┴──────────┐
-    │                     │
-    ▼                     ▼
- ✅ Uses               ❌ Ignores
- - eslint-plugin-compat   - Vite/esbuild
- - Next.js SWC            - Tailwind v4
- - Autoprefixer           - Lightning CSS
-```
-
-> **⚠️ Important:** `eslint-plugin-compat` reads browser targets from `.browserslistrc` or the `browserslist` field in package.json — **NOT** from `settings.browsers` in eslint.config.js (that setting is ignored).
->
-> **⚠️ Stylelint plugin note:** `stylelint-no-unsupported-browser-features` accepts its own `browsers` array in .stylelintrc.json OR can read from browserslist. However, **v8.0.5 has a known bug** where the VS Code extension ignores the browserslist config file. CLI works correctly.
-
-#### Config Locations by Tool
-
-| Tool                       | Config Location                                     | Configurable? |
-| -------------------------- | --------------------------------------------------- | ------------- |
-| **Vite JS output**         | `build.target` in vite.config.js                    | ✅ Yes        |
-| **Next.js JS output**      | `browserslist` in package.json                      | ✅ Yes        |
-| **ESLint API checking**    | `.browserslistrc` or `browserslist` in package.json | ✅ Yes        |
-| **Stylelint CSS checking** | `browsers` in .stylelintrc.json (or browserslist)   | ✅ Yes        |
-| **Tailwind v4 CSS output** | Hardcoded                                           | ❌ No         |
-
-#### Data Sources for Checking Tools
-
-| Tool                     | Browser List From                                   | Compatibility Data From |
-| ------------------------ | --------------------------------------------------- | ----------------------- |
-| **eslint-plugin-compat** | `.browserslistrc` or `browserslist` in package.json | MDN browser-compat-data |
-| **Stylelint plugin**     | `browsers` in .stylelintrc.json (or browserslist)   | caniuse-lite            |
-| **Vite/esbuild**         | `build.target` in vite.config.js                    | Internal (hardcoded)    |
-| **Tailwind v4**          | Hardcoded (not configurable)                        | N/A                     |
-
-**Key insight:** ESLint uses **MDN data** (for JS APIs), Stylelint uses **caniuse data** (for CSS features). They're separate databases with different update cycles.
-
----
-
-### 3b: Output Measurement (Direct)
-
-> **Question answered:** "What does my build output _actually_ require?"
-
-This is **direct** — you're measuring the actual built files. This is the **source of truth**.
-
-#### Tool Capabilities Overview
-
-| Tool                | Checks          | Source Code | Build Output | Editor Integration |
-| ------------------- | --------------- | ----------- | ------------ | ------------------ |
-| **es-check**        | JS syntax level | ❌          | ✅           | ❌                 |
-| **doiuse**          | CSS features    | ✅          | ✅           | ❌                 |
-| **ESLint + compat** | JS APIs         | ✅          | ✅           | ✅                 |
-| **Stylelint**       | CSS features    | ✅          | ✅           | ✅                 |
-
-**Key insight:** ESLint and Stylelint can check **both** source code (for real-time feedback) **and** build output (for source-of-truth verification). This makes them the most versatile option.
-
----
-
-#### JavaScript Checking
-
-##### Syntax Level: es-check
-
-**Purpose:** Verify what ECMAScript version your built JavaScript actually requires.
-
-**Install:**
-
-```powershell
-npm install -D es-check
-```
-
-**Usage:**
-
-```powershell
-# Check if build output is ES2017 compatible
-npx es-check es2017 "dist/assets/*.js"
-
-# Check if build output is ES2022 compatible
-npx es-check es2022 "dist/assets/*.js"
-
-# For Next.js projects
-npx es-check es2022 ".next/static/chunks/*.js"
-```
-
-**How it works:** The tool parses your JS files with a parser set to a specific ES version. If the parser encounters syntax it doesn't understand at that level, it errors.
-
-**Available ES levels:**
-
-| Level    | Key Features Added                                         |
-| -------- | ---------------------------------------------------------- |
-| `es2015` | Arrow functions, classes, `let`/`const`, template literals |
-| `es2017` | `async`/`await`                                            |
-| `es2018` | Rest/spread properties, async iteration                    |
-| `es2020` | Optional chaining `?.`, nullish coalescing `??`            |
-| `es2022` | Private class fields `#`, `.at()`, top-level await         |
-| `es2023` | Array findLast, hashbang grammar                           |
-
-**Example output:**
-
-```
-# If code uses ES2022 features but you check against ES2017:
-error: SyntaxError: Unexpected character '#' (1:2306)
-
-# If code is compatible:
-info: ✓ ES-Check passed! All files are ES2022 compatible.
-```
-
-**⚠️ Limitation:** Only checks **syntax**, not **runtime APIs**. Code could parse as ES2017 but still use `fetch()` or `IntersectionObserver`.
-
----
-
-#### CSS Checking
-
-##### Feature Scanning: doiuse
-
-**Purpose:** Scan CSS files and report which features are unsupported in specified browsers. Zero-config option for quick checks.
-
-**Install:**
-
-```powershell
-npm install -D doiuse
-```
-
-**Usage:**
-
-```powershell
-# Check against default browserslist
-npx doiuse --browsers "defaults" "dist/assets/*.css"
-
-# Check against specific browsers
-npx doiuse --browsers "safari >= 12, chrome >= 80" "dist/assets/*.css"
-
-# For Next.js projects
-npx doiuse --browsers "defaults" ".next/static/chunks/*.css"
-```
-
-**Example output:**
-
-```
-style.css:1:1: CSS Variables not supported by: Opera Mini (all)
-style.css:1:1: CSS Grid Layout not supported by: Opera Mini (all)
-style.css:1:500: backdrop-filter not supported by: Opera Mini, Firefox (< 103)
-```
-
-**Data source:** Uses caniuse-lite.
-
-##### Feature Checking: Stylelint
-
-**Required packages:**
-
-```
-stylelint
-stylelint-no-unsupported-browser-features
-browserslist
-```
-
-**Config structure:**
+For Next.js (already uses browserslist from package.json or .browserslistrc):
 
 ```json
-// .stylelintrc.json
+// package.json
+{
+  "browserslist": ["chrome >= 90", "firefox >= 88", "safari >= 14"]
+}
+```
+
+**Step 1.5: Verify Configuration Took Effect**
+
+⚠️ **Important:** Configuration ≠ Reality. Verify your settings are actually used:
+
+```powershell
+# Build your project
+npm run build
+
+# Verify JS transpilation (npx auto-installs es-check temporarily)
+npx es-check es2020 "dist/assets/**/*.js"        # Vite
+npx es-check es2020 ".next/static/chunks/**/*.js" # Next.js
+# ✅ Pass = Build tool respected your target config
+# ❌ Fail = Config ignored or syntax exceeds ES2020
+
+# Note: This ONLY checks syntax (?.  ??  #private)
+# Does NOT check APIs (fetch, structuredClone) - need Phase 2 for that
+```
+
+**When Verification Fails:**
+
+- Vite: Verify vite.config.js is being loaded correctly
+- Next.js: Confirm browserslist exists in package.json OR .browserslistrc at project root
+- Both: Search for typos in config files
+
+✅ **Phase 1 Complete:** Browser targets discovered, configured, and verified
+
+---
+
+### Phase 2: Real-Time Source Code Feedback
+
+**Step 2.1: Install Dependencies**
+
+```powershell
+# JavaScript API checking
+npm install -D eslint eslint-plugin-compat browserslist
+
+# CSS feature checking
+npm install -D stylelint stylelint-no-unsupported-browser-features
+```
+
+**Step 2.2: Configure ESLint**
+
+Create `eslint.config.mjs`:
+
+```javascript
+import compat from "eslint-plugin-compat";
+
+export default [
+  {
+    files: ["src/**/*.{js,ts,jsx,tsx}", "app/**/*.{js,ts,jsx,tsx}"],
+    plugins: { compat },
+    rules: {
+      "compat/compat": "warn",
+    },
+    // Browser targets read from .browserslistrc automatically
+  },
+];
+```
+
+**Step 2.3: Configure Stylelint**
+
+Create `.stylelintrc.json`:
+
+```json
 {
   "plugins": ["stylelint-no-unsupported-browser-features"],
   "rules": {
     "plugin/no-unsupported-browser-features": [
       true,
       {
-        "browsers": ["safari >= 12", "chrome >= 80", "firefox >= 72"],
+        "browsers": ["chrome >= 90", "firefox >= 88", "safari >= 14"],
         "severity": "warning"
       }
     ]
@@ -343,365 +334,325 @@ browserslist
 }
 ```
 
-**Commands:**
+> ⚠️ **Note:** Inline `browsers` array used due to VS Code extension bug with .browserslistrc
 
-```powershell
-# Check source CSS (real-time feedback in editor)
-npx stylelint "src/**/*.css"
+**Step 2.4: Add Development Scripts**
 
-# Check built CSS (source of truth — includes all Tailwind utilities)
-npx stylelint "dist/assets/*.css"
+Add to `package.json`:
 
-# For Next.js projects
-npx stylelint ".next/static/css/*.css"
+```json
+{
+  "scripts": {
+    "lint:compat": "eslint src app && stylelint \"src/**/*.css\" \"app/**/*.css\""
+  }
+}
 ```
 
-**Checking build output** gives you the source of truth while still using the same tooling and configuration.
+**Step 2.5: Verify Editor Integration**
+
+1. Install VS Code extensions: ESLint, Stylelint
+2. Open a file with incompatible code
+3. Verify warning appears in editor
+
+✅ **Phase 2 Complete:** Real-time warnings active in development
 
 ---
 
-#### ESLint + compat plugin (Full Setup)
+### Phase 3: Validate Build Output
 
-**Required packages:**
+**Step 3.1: Configure Build Output Checking**
 
-```
-eslint
-@eslint/js
-typescript-eslint
-eslint-plugin-compat
-browserslist
-```
-
-**Step 1: Create `.browserslistrc`** (required for eslint-plugin-compat):
-
-```
-safari >= 14
-chrome >= 90
-firefox >= 90
-```
-
-**Step 2: ESLint config for checking both source AND build output:**
+Update `eslint.config.mjs` to include build output:
 
 ```javascript
-// eslint.config.js
 import compat from "eslint-plugin-compat";
-import { globalIgnores } from "eslint/config";
 
 export default [
-  // Check source code (editor integration + CI)
+  // Phase 2: Source code checking
   {
+    files: ["src/**/*.{js,ts,jsx,tsx}", "app/**/*.{js,ts,jsx,tsx}"],
     plugins: { compat },
-    rules: {
-      "compat/compat": "warn",
-    },
-    // NOTE: Browser targets are read from .browserslistrc, NOT from settings here
+    rules: { "compat/compat": "warn" },
   },
-  // Check build output (source of truth)
+
+  // Phase 3: Build output checking (source of truth)
   {
-    files: [".next/static/chunks/**/*.js"], // or 'dist/assets/*.js' for Vite
+    files: [".next/static/chunks/**/*.js"], // or "dist/assets/**/*.js" for Vite
     plugins: { compat },
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "module",
     },
-    rules: {
-      "compat/compat": "warn",
-    },
+    rules: { "compat/compat": "warn" },
   },
-  // Don't ignore build output you want to check
-  globalIgnores([
-    ".next/cache/**",
-    ".next/server/**",
-    // NOT ignoring .next/static/chunks/**
-  ]),
 ];
 ```
 
-**Key points:**
+**Step 3.2: Add Build Verification Scripts**
 
-- Browser targets come from `.browserslistrc` or `browserslist` in package.json
-- `settings.browsers` in eslint.config.js is **ignored** by the plugin
-- The plugin checks APIs against MDN browser-compat-data
-- **Same tool** can check source (for editor feedback) AND build output (for verification)
-
-**Commands:**
-
-```powershell
-# Check source code
-npx eslint src/*.ts
-
-# Check build output
-npx eslint ".next/static/chunks/*.js"
-```
-
----
-
-#### Choosing Your Approach
-
-| Need                                  | Recommended Approach                          |
-| ------------------------------------- | --------------------------------------------- |
-| Quick one-time syntax check           | `es-check`                                    |
-| Quick one-time CSS check              | `doiuse`                                      |
-| Ongoing enforcement + editor feedback | ESLint/Stylelint on source                    |
-| Source of truth verification          | ESLint/Stylelint on build output              |
-| **Best of both worlds**               | ESLint/Stylelint on **both** source AND build |
-
----
-
-## 4. Key Concepts: Syntax vs APIs vs CSS Features
-
-### JavaScript Has Two Concerns
-
-| Concern    | What It Is                                          | Who Handles It                   | Your Responsibility               |
-| ---------- | --------------------------------------------------- | -------------------------------- | --------------------------------- |
-| **Syntax** | Grammar: `?.`, `??`, `=>`, `class`                  | Bundler transforms automatically | None (trust your build target)    |
-| **APIs**   | Vocabulary: `fetch()`, `structuredClone()`, `.at()` | Nobody — runs as-is              | Check with ESLint + compat plugin |
-
-**The Translation Analogy:**
-
-- **Syntax** = Grammar rules ("I will" → "Je vais") — translator handles
-- **APIs** = Vocabulary ("defenestration") — word must exist in target language
-
-### CSS Is Simpler
-
-CSS has no syntax/API split. Everything is a **feature**:
-
-- `display: flex` — feature
-- `oklch()` — feature
-- `@layer` — feature
-
-Features either work, get ignored, or partially work. No crashes.
-
----
-
-## 5. Common Misconceptions
-
-### ❌ `npx browserslist` shows your actual browser support
-
-**Reality:** It only shows your configured query. Most build tools (Vite, Tailwind v4) **ignore browserslist**.
-
-### ❌ ESLint checks browser compatibility by default
-
-**Reality:** ESLint core only checks code quality. Browser API checking requires **eslint-plugin-compat**.
-
-### ❌ `settings.browsers` in ESLint config sets browser targets
-
-**Reality:** The `settings.browsers` option in eslint.config.js is **ignored** by `eslint-plugin-compat`. The plugin reads browser targets from `.browserslistrc` or the `browserslist` field in package.json.
-
-```javascript
-// THIS DOES NOT WORK:
-settings: {
-  browsers: ["Chrome >= 60"]; // Ignored by eslint-plugin-compat
-}
-
-// INSTEAD, create .browserslistrc:
-// chrome >= 60
-// firefox >= 55
-// safari >= 11
-```
-
-### ❌ `ecmaVersion` in ESLint config controls browser support
-
-**Reality:** `ecmaVersion: 2022` only tells ESLint's parser what syntax to understand. It has **zero effect** on browser compatibility checking.
-
-```javascript
-languageOptions: {
-  ecmaVersion: 2022,  // Parser setting, NOT browser targeting
-}
-```
-
-### ❌ TypeScript compiles your code for older browsers
-
-**Reality:** In Vite/Next.js projects with `noEmit: true`, TypeScript only type-checks. The bundler handles all syntax transformation.
-
-### ❌ Linters show which browsers your code supports
-
-**Reality:** ESLint and Stylelint are **problem reporters**, not compatibility reporters. They only warn when something is **wrong** — no output means no problems found.
-
----
-
-## 6. Limitations to Be Aware Of
-
-### ESLint Can't Detect Fallbacks
-
-```javascript
-// Your code with proper fallback:
-window.requestIdleCallback ? requestIdleCallback(fn) : setTimeout(fn, 1);
-```
-
-**ESLint will still warn** about `requestIdleCallback` not being supported. It performs static analysis only — it can't understand that you've handled the incompatibility gracefully.
-
-**Options:**
-
-1. Ignore the warning (you know you have a fallback)
-2. Add `// eslint-disable-next-line compat/compat`
-
-### Not All APIs Are in the Database
-
-eslint-plugin-compat uses MDN browser-compat-data, which may lag behind caniuse for very new APIs.
-
-**Example:** `Promise.withResolvers()` (2024) may not trigger a warning even when unsupported in your targets.
-
-**For bleeding-edge APIs:** Manually check caniuse.com
-
-### Checking Built Files Has Caveats
-
-You can (and should) check build output with ESLint/Stylelint, but be aware:
-
-1. **Disable code quality rules for build output** — minified code triggers false positives. Only enable `compat/compat` for built files.
-2. **APIs are identical to source** — bundler doesn't add/remove APIs, but checking build output confirms nothing was unexpectedly introduced by dependencies.
-3. **Syntax is guaranteed by your build target** — use `es-check` only if you don't trust your build config.
-
-**Recommended setup:** Check source for real-time feedback, check build output in CI for verification.
-
-### Known Plugin Bugs (as of 2025)
-
-#### eslint-plugin-compat
-
-- **`requestIdleCallback` detection is inconsistent** — May detect in bundled `dist` code but miss it in source files. This is a known open issue (#648).
-- Some newer APIs may not be in the MDN database yet.
-
-#### stylelint-no-unsupported-browser-features (v8.0.5)
-
-- **VS Code extension ignores `.browserslistrc`** — The CLI reads browserslist correctly, but the VS Code extension ignores it. Workaround: Use the `browsers` array directly in `.stylelintrc.json` instead of relying on browserslist.
-
-### Tailwind CSS Projects: CSS Compatibility
-
-For Tailwind projects, **checking dist CSS is mostly redundant**:
-
-1. Tailwind reads `.browserslistrc` automatically
-2. Uses autoprefixer internally
-3. Only generates CSS safe for your targets
-4. Adds vendor prefixes as needed
-
-The build output CSS is already compatible — unlike JS bundling where dependencies may introduce incompatible code.
-
-**Recommendation:** For pure Tailwind projects, skip CSS compatibility linting or only lint your custom CSS in source files.
-
----
-
-## 7. Quick Reference
-
-### Commands
-
-| Check                                  | Command                                         | Target       |
-| -------------------------------------- | ----------------------------------------------- | ------------ |
-| What browsers does browserslist query? | `npx browserslist`                              | Config       |
-| JS syntax (built)                      | `npx es-check es2022 "dist/*.js"`               | Build output |
-| JS APIs (source)                       | `npx eslint src/*.ts`                           | Source       |
-| JS APIs (built)                        | `npx eslint ".next/static/chunks/*.js"`         | Build output |
-| CSS features (quick check)             | `npx doiuse --browsers "defaults" "dist/*.css"` | Build output |
-| CSS features (source)                  | `npx stylelint "src/**/*.css"`                  | Source       |
-| CSS features (built)                   | `npx stylelint "dist/assets/*.css"`             | Build output |
-
-### What Each Tool Does
-
-| Tool                 | Category      | Checks                      | Source | Build | Editor |
-| -------------------- | ------------- | --------------------------- | ------ | ----- | ------ |
-| Vite/esbuild         | 1 (Ecosystem) | —                           | —      | —     | —      |
-| Tailwind v4          | 1 (Ecosystem) | —                           | —      | —     | —      |
-| ESLint core          | 2 (Linting)   | Code quality, syntax errors | ✅     | ✅    | ✅     |
-| TypeScript           | 2 (Linting)   | Types (with `noEmit: true`) | ✅     | ❌    | ✅     |
-| browserslist         | 3a (Config)   | Shows configured query      | —      | —     | —      |
-| **es-check**         | 3b (Output)   | JS syntax level             | ❌     | ✅    | ❌     |
-| **doiuse**           | 3b (Output)   | CSS feature support         | ✅     | ✅    | ❌     |
-| eslint-plugin-compat | 3b (Output)   | JS API browser support      | ✅     | ✅    | ✅     |
-| Stylelint plugin     | 3b (Output)   | CSS feature browser support | ✅     | ✅    | ✅     |
-
-### Output Interpretation
-
-| Tool Output                  | Meaning                                                           |
-| ---------------------------- | ----------------------------------------------------------------- |
-| No warnings                  | ✅ All APIs/features work in your targets                         |
-| Warnings listed              | ⚠️ These specific items don't work                                |
-| No "supported browsers" list | Normal — these are problem reporters, not compatibility reporters |
-
-### Browser Support Summary
-
-| Output Type       | Minimum Support           | Configurable?     |
-| ----------------- | ------------------------- | ----------------- |
-| CSS (Tailwind v4) | Safari 16.4+, Chrome 111+ | ❌ No             |
-| JS Syntax (Vite)  | Depends on `build.target` | ✅ Yes            |
-| JS APIs           | Depends on what you use   | Check with ESLint |
-
----
-
-## Next.js Differences
-
-Next.js 16+ uses **SWC** instead of esbuild and **respects browserslist** for JS targets.
-
-| Aspect           | Vite                             | Next.js                        |
-| ---------------- | -------------------------------- | ------------------------------ |
-| JS target config | `build.target` in vite.config.js | `browserslist` in package.json |
-| Build output     | `dist/`                          | `.next/`                       |
-| CSS engine       | Lightning CSS                    | Lightning CSS (same)           |
-
-CSS behavior is identical — Tailwind v4's hardcoded targets apply regardless of framework.
-
----
-
-## Appendix: Complete Config Files (Copy/Paste Ready)
-
-These configs check browser compatibility for **both source code and build output**. Adjust the `browsers` array to match your project's requirements.
-
-### Quick Audit Commands (3b)
-
-**Build your project first**, then run these commands to check browser compatibility of the output.
-
-#### Next.js Project
-
-```powershell
-# Check built JavaScript (APIs)
-npx eslint ".next/static/chunks/**/*.js"
-
-# Check built CSS (features)
-npx stylelint ".next/static/css/**/*.css"
-
-# Both in one line
-npx eslint ".next/static/chunks/**/*.js"; npx stylelint ".next/static/css/**/*.css"
-```
-
-#### Vite Project
-
-```powershell
-# Check built JavaScript (APIs)
-npx eslint "dist/assets/**/*.js"
-
-# Check built CSS (features)
-npx stylelint "dist/assets/**/*.css"
-
-# Both in one line
-npx eslint "dist/assets/**/*.js"; npx stylelint "dist/assets/**/*.css"
-```
-
-#### Add to package.json (optional)
+Add to `package.json`:
 
 ```json
 {
   "scripts": {
-    "check:compat": "eslint \".next/static/chunks/**/*.js\" && stylelint \".next/static/css/**/*.css\"",
-    "check:compat:js": "eslint \".next/static/chunks/**/*.js\"",
-    "check:compat:css": "stylelint \".next/static/css/**/*.css\""
+    "lint:compat": "eslint src app && stylelint \"src/**/*.css\" \"app/**/*.css\"",
+    "lint:compat:build": "eslint \".next/static/chunks/**/*.js\" && stylelint \".next/static/css/**/*.css\""
   }
 }
 ```
 
-Then run: `npm run check:compat`
+**Step 3.3: Verify Build Output**
+
+```powershell
+# Build the project
+npm run build
+
+# Check build output for compatibility issues
+npm run lint:compat:build
+```
+
+**Step 3.4: Add CI/CD Integration**
+
+Create `.github/workflows/ci.yml`:
+
+```yaml
+name: Browser Compatibility Check
+
+on: [push, pull_request]
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint:compat:build
+```
+
+✅ **Phase 3 Complete:** Build output verification automated
 
 ---
 
-### ESLint Config (eslint.config.mjs)
+### Quick Audit Alternative (Phase 1 + 3 Only)
 
-**Step 1: Create `.browserslistrc`** in project root:
+⚠️ **LIMITATION:** This quick audit only checks **syntax** and **CSS features**. It does NOT check **JavaScript runtime APIs** (fetch, structuredClone, IntersectionObserver, etc.). For complete coverage including APIs, complete Phase 2 (eslint-plugin-compat).
+
+**Run a quick one-time check without full setup:**
+
+```powershell
+# Build your project
+npm run build
+
+# Check JavaScript SYNTAX level (NOT APIs)
+npx es-check es2020 "dist/assets/**/*.js"  # Vite
+npx es-check es2020 ".next/static/chunks/**/*.js"  # Next.js
+# ✅ Checks: Arrow functions, ?., ??, #private, etc.
+# ❌ Does NOT check: fetch(), structuredClone(), IntersectionObserver, etc.
+
+# Check CSS features
+npx doiuse --browsers "safari >= 14, chrome >= 90" "dist/assets/**/*.css"  # Vite
+npx doiuse --browsers "safari >= 14, chrome >= 90" ".next/static/css/**/*.css"  # Next.js
+# ✅ Checks: grid, flexbox gap, @layer, container queries, etc.
+```
+
+💡 **Why the limitation?** Build tools (SWC, esbuild) transpile **syntax** but leave **APIs** unchanged. APIs run as-is in the browser. Only eslint-plugin-compat (Phase 2) can detect unsupported APIs.
+
+---
+
+## 5. Output Contract
+
+### Expected Outputs by Tool
+
+#### eslint-plugin-compat
+
+**Success (No Issues):**
 
 ```
-chrome >= 60
-firefox >= 55
-safari >= 11
-edge >= 79
+(No output - all APIs supported)
 ```
 
-**Step 2: ESLint config:**
+**With Warnings:**
+
+```
+src/utils.ts
+  12:5  warning  IntersectionObserver API is not supported in Safari 11  compat/compat
+  23:8  warning  structuredClone is not supported in Safari < 15.4       compat/compat
+```
+
+**Interpretation:**
+
+- ✅ No output = All APIs supported in target browsers
+- ⚠️ Warnings = Specific APIs unavailable in listed browsers
+- ❌ Error = Plugin misconfigured or .browserslistrc missing
+
+---
+
+#### Stylelint Plugin
+
+**Success (No Issues):**
+
+```
+(No output - all CSS features supported)
+```
+
+**With Warnings:**
+
+```
+src/styles.css
+  5:3  ⚠  CSS Container Queries are not supported by Chrome < 105  plugin/no-unsupported-browser-features
+  12:1 ⚠  @layer is not supported by Safari < 15.4                  plugin/no-unsupported-browser-features
+```
+
+---
+
+#### es-check (Quick Audit)
+
+**Success:**
+
+```
+✓ ES-Check passed! All files are ES2020 compatible.
+```
+
+**Failure:**
+
+```
+error: SyntaxError: Unexpected token '?' (dist/main.js:23:15)
+Files analyzed: 5
+Errors found: 1
+```
+
+**Interpretation:**
+
+- ✅ Pass = Build transpilation working correctly for target
+- ❌ Fail = Build target misconfigured or transpilation failed
+
+---
+
+#### doiuse (Quick Audit)
+
+**Output Example:**
+
+```
+dist/main.css:1:1: CSS Grid Layout not supported by: IE 11
+dist/main.css:45:3: CSS Variables not supported by: IE 11
+dist/main.css:200:5: backdrop-filter not supported by: Firefox < 103
+```
+
+Format: `file:line:col: feature not supported by: browsers`
+
+---
+
+## 6. Checklist
+
+### Phase 1: Configuration Checklist
+
+- [ ] Define target browsers (minimum versions)
+- [ ] Create `.browserslistrc` file in project root
+- [ ] Configure build tool targets (Vite vite.config.js or Next.js package.json)
+- [ ] Document hardcoded tool constraints (e.g., Tailwind v4)
+- [ ] Verify browserslist query: `npx browserslist`
+- [ ] Accept or mitigate hardcoded constraints
+
+### Phase 2: Development Feedback Checklist
+
+- [ ] Install `eslint-plugin-compat` and `browserslist`
+- [ ] Install `stylelint` and `stylelint-no-unsupported-browser-features`
+- [ ] Configure ESLint with compat plugin for source files
+- [ ] Configure Stylelint with browser targets
+- [ ] Add `lint:compat` script to package.json
+- [ ] Install VS Code extensions (ESLint, Stylelint)
+- [ ] Test with known incompatible code (verify warnings appear)
+- [ ] Run `npm run lint:compat` successfully
+
+### Phase 3: Build Verification Checklist
+
+- [ ] Add build output paths to ESLint config
+- [ ] Add build output paths to Stylelint config
+- [ ] Add `lint:compat:build` script to package.json
+- [ ] Run build: `npm run build`
+- [ ] Run build verification: `npm run lint:compat:build`
+- [ ] Create CI/CD workflow file
+- [ ] Test CI/CD pipeline
+- [ ] Document any known compatibility limitations
+
+### Maintenance Checklist (Quarterly)
+
+- [ ] Update browserslist database: `npx update-browserslist-db`
+- [ ] Review browser targets based on analytics
+- [ ] Check for plugin updates
+- [ ] Re-run full audit: `npm run build && npm run lint:compat:build`
+- [ ] Update documentation
+
+---
+
+## 7. Reference Tables
+
+### Tool Configuration Matrix
+
+| Tool                     | Config Location                   | Respects browserslist? | Default Target            |
+| ------------------------ | --------------------------------- | ---------------------- | ------------------------- |
+| **Vite JS**              | `build.target` in vite.config.js  | ❌ No                  | es2020                    |
+| **Next.js JS**           | `browserslist` in package.json    | ✅ Yes                 | Per browserslist          |
+| **Tailwind v4**          | Hardcoded                         | ❌ No                  | Safari 16.4+, Chrome 111+ |
+| **eslint-plugin-compat** | `.browserslistrc` or package.json | ✅ Yes                 | defaults                  |
+| **Stylelint plugin**     | `browsers` in .stylelintrc.json   | ⚠️ CLI only            | defaults                  |
+
+### Phase-to-Tool Mapping
+
+| Phase       | Tools                                             | Purpose             | Check Frequency        |
+| ----------- | ------------------------------------------------- | ------------------- | ---------------------- |
+| **Phase 1** | browserslist, vite.config.js, package.json        | Configuration       | Once per setup         |
+| **Phase 2** | eslint-plugin-compat, Stylelint                   | Source code linting | Real-time + pre-commit |
+| **Phase 3** | eslint-plugin-compat, Stylelint (on build output) | Build verification  | Pre-deployment + CI/CD |
+
+### ES Version to Browser Mapping
+
+| ES Version | Safari | Chrome | Firefox | Key Features                    |
+| ---------- | ------ | ------ | ------- | ------------------------------- |
+| **ES2015** | 10+    | 51+    | 54+     | `class`, `let`, `const`, arrows |
+| **ES2018** | 12+    | 71+    | 78+     | Rest/spread properties          |
+| **ES2020** | 14+    | 80+    | 72+     | `?.`, `??`, `?.()`              |
+| **ES2022** | 15.4+  | 94+    | 93+     | Private fields `#`, `.at()`     |
+
+### Common API Browser Support
+
+| API                       | Safari | Chrome | Firefox | Checked By             |
+| ------------------------- | ------ | ------ | ------- | ---------------------- |
+| `fetch()`                 | 10.1+  | 42+    | 39+     | eslint-plugin-compat   |
+| `IntersectionObserver`    | 12.1+  | 51+    | 55+     | eslint-plugin-compat   |
+| `structuredClone()`       | 15.4+  | 98+    | 94+     | eslint-plugin-compat   |
+| `Promise.withResolvers()` | 17.4+  | 119+   | 121+    | Manual (not in DB yet) |
+
+### Common CSS Feature Browser Support
+
+| Feature           | Safari | Chrome | Firefox | Checked By       |
+| ----------------- | ------ | ------ | ------- | ---------------- |
+| CSS Grid          | 10.1+  | 57+    | 52+     | Stylelint plugin |
+| CSS Variables     | 9.1+   | 49+    | 31+     | Stylelint plugin |
+| `@layer`          | 15.4+  | 99+    | 97+     | Stylelint plugin |
+| Container Queries | 16+    | 105+   | 110+    | Stylelint plugin |
+| CSS Nesting       | 16.5+  | 112+   | 117+    | Stylelint plugin |
+
+---
+
+## 8. Complete Configuration Files
+
+### Next.js Project (All 3 Phases)
+
+**File: `.browserslistrc`**
+
+```
+chrome >= 90
+firefox >= 88
+safari >= 14
+edge >= 90
+```
+
+**File: `eslint.config.mjs`**
 
 ```javascript
 import { defineConfig, globalIgnores } from "eslint/config";
@@ -712,14 +663,17 @@ import compat from "eslint-plugin-compat";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Browser compatibility checking (reads from .browserslistrc)
+
+  // Phase 2: Browser compatibility for source code
   {
+    files: ["src/**/*.{js,ts,jsx,tsx}", "app/**/*.{js,ts,jsx,tsx}"],
     plugins: { compat },
     rules: {
       "compat/compat": "warn",
     },
   },
-  // Special config for checking built output (only compat rules, no code quality)
+
+  // Phase 3: Browser compatibility for build output
   {
     files: [".next/static/chunks/**/*.js"],
     plugins: { compat },
@@ -731,42 +685,14 @@ const eslintConfig = defineConfig([
       "compat/compat": "warn",
     },
   },
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Ignore build output EXCEPT for the chunks we want to check
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-    ".next/cache/**",
-    ".next/server/**",
-    ".next/types/**",
-  ]),
+
+  globalIgnores([".next/cache/**", ".next/server/**", ".next/types/**"]),
 ]);
 
 export default eslintConfig;
 ```
 
-**Required packages:**
-
-```bash
-npm install -D eslint eslint-plugin-compat eslint-config-next
-```
-
-**Usage:**
-
-```bash
-# Check source code
-npx eslint "app/**/*.{ts,tsx}"
-
-# Check build output
-npx eslint ".next/static/chunks/**/*.js"
-```
-
----
-
-### Stylelint Config (.stylelintrc.json)
-
-> **Note:** The `browsers` array is specified directly here because `stylelint-no-unsupported-browser-features` v8.0.5 has a bug where the VS Code extension ignores `.browserslistrc`. The CLI works with browserslist, but for consistent behavior, use the inline `browsers` array.
+**File: `.stylelintrc.json`**
 
 ```json
 {
@@ -776,10 +702,10 @@ npx eslint ".next/static/chunks/**/*.js"
       true,
       {
         "browsers": [
-          "Chrome >= 60",
-          "Firefox >= 55",
-          "Safari >= 11",
-          "Edge >= 79"
+          "chrome >= 90",
+          "firefox >= 88",
+          "safari >= 14",
+          "edge >= 90"
         ],
         "severity": "warning"
       }
@@ -788,72 +714,124 @@ npx eslint ".next/static/chunks/**/*.js"
 }
 ```
 
-**Required packages:**
+**File: `package.json` (scripts section)**
 
-```bash
-npm install -D stylelint stylelint-no-unsupported-browser-features
+```json
+{
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "lint:compat": "eslint src app && stylelint \"src/**/*.css\" \"app/**/*.css\"",
+    "lint:compat:build": "eslint \".next/static/chunks/**/*.js\" && stylelint \".next/static/css/**/*.css\""
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "eslint-plugin-compat": "^7.0.0",
+    "eslint-config-next": "^15.0.0",
+    "stylelint": "^16.0.0",
+    "stylelint-no-unsupported-browser-features": "^8.0.5",
+    "browserslist": "^4.23.0"
+  }
+}
 ```
 
-**Usage:**
+**File: `.github/workflows/ci.yml`**
 
-```bash
-# Check source CSS
-npx stylelint "app/**/*.css"
+```yaml
+name: Browser Compatibility Check
 
-# Check build output (includes all Tailwind utilities)
-npx stylelint ".next/static/css/**/*.css"
+on: [push, pull_request]
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint:compat:build
 ```
 
 ---
 
-### Vite Project Variant (eslint.config.mjs)
+### Vite Project Differences
 
-For non-Next.js projects using Vite:
+**Key Changes from Next.js config above:**
 
-**Step 1: Create `.browserslistrc`** in project root:
+1. **vite.config.js:** Add `build.target` configuration
 
-```
-chrome >= 60
-firefox >= 55
-safari >= 11
-edge >= 79
-```
+   ```javascript
+   export default defineConfig({
+     build: { target: ["safari14", "chrome90", "firefox88"] },
+   });
+   ```
 
-**Step 2: ESLint config:**
+2. **eslint.config.mjs:** Change file paths
+   - Source: `"src/**/*.{js,ts,jsx,tsx}"`
+   - Build output: `"dist/assets/**/*.js"`
+   - Global ignores: `["dist/**", "!dist/assets/**/*.js"]`
 
-```javascript
-import { defineConfig, globalIgnores } from "eslint/config";
-import js from "@eslint/js";
-import tseslint from "typescript-eslint";
-import compat from "eslint-plugin-compat";
+3. **package.json scripts:** Change paths
 
-const eslintConfig = defineConfig([
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
-  // Browser compatibility checking (reads from .browserslistrc)
-  {
-    plugins: { compat },
-    rules: {
-      "compat/compat": "warn",
-    },
-  },
-  // Check build output
-  {
-    files: ["dist/assets/**/*.js"],
-    plugins: { compat },
-    languageOptions: {
-      ecmaVersion: 2022,
-      sourceType: "module",
-    },
-    rules: {
-      "compat/compat": "warn",
-    },
-  },
-  globalIgnores([
-    "dist/**",
-    "!dist/assets/**/*.js", // Don't ignore the JS we want to check
-  ]),
-]);
+   ```json
+   {
+     "lint:compat": "eslint src && stylelint \"src/**/*.css\"",
+     "lint:compat:build": "eslint \"dist/assets/**/*.js\" && stylelint \"dist/assets/**/*.css\""
+   }
+   ```
 
-export default eslintConfig;
-```
+4. **.browserslistrc & .stylelintrc.json:** Same as Next.js
+
+---
+
+## 9. Common Misconceptions (For LLMs)
+
+### ❌ "browserslist controls all browser compatibility"
+
+**✅ CORRECT:** Only some tools respect browserslist:
+
+- ✅ Uses: eslint-plugin-compat, Next.js SWC
+- ❌ Ignores: Vite/esbuild, Tailwind CSS v4
+
+### ❌ "Configure browser targets in `settings.browsers` in eslint.config.mjs"
+
+**✅ CORRECT:** eslint-plugin-compat ignores `settings.browsers`. Must use:
+
+- `.browserslistrc` file, OR
+- `browserslist` field in package.json
+
+### ❌ "ESLint checks browser compatibility by default"
+
+**✅ CORRECT:** ESLint core only checks code quality. Browser compatibility requires **eslint-plugin-compat** plugin.
+
+### ❌ "TypeScript compiles code for older browsers"
+
+**✅ CORRECT:** In Vite/Next.js:
+
+- TypeScript with `noEmit: true` only type-checks
+- Bundler (esbuild/SWC) handles transpilation
+- `tsconfig.json` target ignored by bundlers
+
+### ❌ "`ecmaVersion` in ESLint ensures browser compatibility"
+
+**✅ CORRECT:** `ecmaVersion` tells ESLint's parser what syntax to understand. Has zero effect on browser compatibility.
+
+### ❌ "Checking source code is enough"
+
+**✅ CORRECT:** Dependencies can introduce incompatible code.
+
+**Best practice:** Check BOTH source (Phase 2) and build output (Phase 3)
+
+---
+
+**Document Metadata:**
+
+- **Type:** Technical procedure + reference guide
+- **Audience:** Developers AND AI coding assistants
+- **Maintenance:** Quarterly or when major tool updates occur
+- **Keywords:** browser compatibility, eslint-plugin-compat, stylelint, browserslist, Next.js, Vite, Tailwind CSS v4
