@@ -20,95 +20,95 @@
 
 ## 1. Goal
 
-**Establish a complete browser compatibility verification workflow** - from discovering current defaults through real-time development feedback to final build validation.
+**Primary Objective:** Establish a complete browser compatibility verification workflow, from understanding current defaults through real-time development feedback to final build validation.
 
 ### Phase 1: Discover & Configure Browser Support Settings
 
-**Do this to:**
+**Objectives:**
 
-- Identify what browsers your build tools currently target (the defaults)
-- Determine which defaults can be overridden and which are hardcoded
+- Identify what browsers your build tools are currently targeting (the defaults)
+- Understand which defaults can be overridden and which are hardcoded
 - Configure browser targets to match your project requirements
 
-**Answer these questions:**
+**Key Questions to Answer:**
 
 - What browser versions does Vite/Next.js output support by default?
-- Can Tailwind CSS v4's browser targets be changed? (No - hardcoded to Safari 16.4+, Chrome 111+, Firefox 128+)
-- Where do you configure targets that CAN be overridden?
+- Can Tailwind CSS v4's browser targets be changed? (Spoiler: No - hardcoded to Safari 16.4+, Chrome 111+, Firefox 128+)
+- Where do I configure targets that CAN be overridden?
 
-**Create:**
+**Deliverables:**
 
 - `.browserslistrc` file with your target browsers (for tools that respect it)
-- Documentation showing which tools ignore your configuration
-- Acceptance document for any hardcoded targets (e.g., Tailwind v4)
+- Understanding of which tools ignore your configuration
+- Documented acceptance of any hardcoded targets (e.g., Tailwind v4)
 
 ### Phase 2: Real-Time Feedback for Source Code
 
-**Enable:**
+**Objectives:**
 
-- Instant compatibility warnings as you write code
-- Detection of incompatible APIs and CSS features during development
-- Editor integration for immediate feedback
+- Get instant compatibility warnings as you write code
+- Catch incompatible APIs and CSS features during development
+- Enable editor integration for immediate feedback
 
-**Achieve:**
+**Key Outcomes:**
 
 - ESLint warns about unsupported JavaScript APIs in VS Code (e.g., `structuredClone()` in Safari < 15.4)
 - Stylelint warns about unsupported CSS features (e.g., `container-queries` in Chrome < 105)
 - Developers fix issues before committing code
 
-**Configure:**
+**Deliverables:**
 
-- `eslint-plugin-compat` for JavaScript API checking
-- Stylelint plugin for CSS feature checking
-- Editor integration (make warnings visible in IDE)
+- Configured `eslint-plugin-compat` for JavaScript API checking
+- Configured Stylelint plugin for CSS feature checking
+- Working editor integration (warnings visible in IDE)
 
 ### Phase 3: Validate Build Output (Source of Truth)
 
-**Verify:**
+**Objectives:**
 
-- Build output (including dependencies) meets browser requirements
-- No compatibility issues from third-party packages
-- Automated pre-deployment verification runs
+- Verify that build output (including dependencies) meets browser requirements
+- Catch compatibility issues introduced by third-party packages
+- Establish automated pre-deployment verification
 
-**Ensure:**
+**Key Outcomes:**
 
 - Build output JavaScript checked for incompatible APIs
 - Build output CSS checked for unsupported features
 - CI/CD pipeline fails if compatibility violations detected
 
-**Create:**
+**Deliverables:**
 
 - npm scripts for checking build output
 - CI/CD workflow integration
 - Zero compatibility warnings in production builds
 
-### Success Criteria
+### Overall Success Criteria
 
-✅ **Configuration Phase - Verify:**
+✅ **Configuration Phase:**
 
-- Browser support targets documented (minimum versions)
+- Documented browser support targets (minimum versions)
 - All configurable tools set to correct targets
 - Hardcoded tool targets documented and accepted
 
-✅ **Development Phase - Confirm:**
+✅ **Development Phase:**
 
 - Real-time warnings appear in editor for incompatible code
-- `npm run lint:compat` runs successfully before commits
+- Developers can run `npm run lint:compat` before committing
 - Source code passes compatibility checks
 
-✅ **Deployment Phase - Ensure:**
+✅ **Deployment Phase:**
 
 - Build output verification runs in CI/CD
 - No compatibility regressions from dependencies
-- Incompatible code automatically blocked from production
+- Automated blocking of incompatible code reaching production
 
 ---
 
 ## 2. Context
 
-### Understand These Concepts
+### Essential Concepts
 
-Recognize that modern web development involves distinct layers with different compatibility concerns:
+Modern web development involves distinct layers with different compatibility concerns:
 
 | Layer                      | Role                       | Browser Compatibility                   |
 | -------------------------- | -------------------------- | --------------------------------------- |
@@ -195,9 +195,9 @@ Choose based on your needs:
 
 **Step 1.1: Discover What Each Tool Actually Targets**
 
-⚠️ **Critical:** Understand that `npx browserslist` only shows the browserslist query result. It does NOT tell you what Vite, Tailwind, or other tools actually target if they ignore browserslist.
+⚠️ **Critical:** `npx browserslist` only shows the browserslist query result. It does NOT tell you what Vite, Tailwind, or other tools actually target if they ignore browserslist.
 
-🚨 **BLIND SPOT:** Recognize that Phase 1 only discovers **syntax targets** (ES2020 = `?.`, `??`, etc.). You remain **completely blind** to **JavaScript APIs** (fetch, IntersectionObserver, structuredClone) until Phase 2. Build tools transpile syntax but leave APIs unchanged—no discovery mechanism exists for APIs, only verification via eslint-plugin-compat.
+🚨 **BLIND SPOT:** Phase 1 only discovers **syntax targets** (ES2020 = `?.`, `??`, etc.). You are **completely blind** to **JavaScript APIs** (fetch, IntersectionObserver, structuredClone) until Phase 2. Build tools transpile syntax but leave APIs unchanged—there's no discovery for APIs, only verification via eslint-plugin-compat.
 
 | Tool                | How to Discover                                           | Default if Not Configured                            |
 | ------------------- | --------------------------------------------------------- | ---------------------------------------------------- |
@@ -206,9 +206,9 @@ Choose based on your needs:
 | **Tailwind v4 CSS** | Cannot be configured - hardcoded                          | Safari 16.4+, Chrome 111+, Firefox 128+              |
 | **JS APIs** 👁️      | **Cannot discover** - need Phase 2 (eslint-plugin-compat) | Unknown until you check                              |
 
-**Step 1.2: Document Your Discoveries**
+**Step 1.2: Document Discovered Defaults**
 
-Record what you discovered in this table:
+Fill in what you discovered:
 
 | Tool            | Discovered Current Target                           | Desired Target                     | Gap?                   |
 | --------------- | --------------------------------------------------- | ---------------------------------- | ---------------------- |
@@ -274,11 +274,11 @@ npx es-check es2020 ".next/static/chunks/**/*.js" # Next.js
 # Does NOT check APIs (fetch, structuredClone) - need Phase 2 for that
 ```
 
-**When Verification Fails:**
+**If Verification Fails:**
 
-- Vite: Verify vite.config.js is being loaded correctly
-- Next.js: Confirm browserslist exists in package.json OR .browserslistrc at project root
-- Both: Search for typos in config files
+- Vite: Check vite.config.js is actually being loaded
+- Next.js: Ensure browserslist is in package.json OR .browserslistrc at project root
+- Both: Check for typos in config
 
 ✅ **Phase 1 Complete:** Browser targets discovered, configured, and verified
 
@@ -439,9 +439,9 @@ jobs:
 
 ### Quick Audit Alternative (Phase 1 + 3 Only)
 
-⚠️ **LIMITATION:** This quick audit only checks **syntax** and **CSS features**. It does NOT check **JavaScript runtime APIs** (fetch, structuredClone, IntersectionObserver, etc.). For complete coverage including APIs, complete Phase 2 (eslint-plugin-compat).
+⚠️ **LIMITATION:** This quick audit only checks **syntax** and **CSS features**. It does NOT check **JavaScript runtime APIs** (fetch, structuredClone, IntersectionObserver, etc.). For complete coverage including APIs, you MUST do Phase 2 (eslint-plugin-compat).
 
-**Run a quick one-time check without full setup:**
+If you need a quick one-time check without full setup:
 
 ```powershell
 # Build your project
