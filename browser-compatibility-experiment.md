@@ -1,3 +1,8 @@
+---
+name: browser-compatibility
+description: Check browser compatibility for web projects using eslint-plugin-compat and stylelint. Explains how frameworks like Next.js and Tailwind handle compatibility, which APIs require polyfills, and real-world testing approaches. Use when setting up compatibility linters, debugging cross-browser issues, investigating framework browser requirements, or determining browser support strategy.
+---
+
 # Browser Compatibility Experiment
 
 > Testing browser compatibility checking on a fresh Next.js 16 project with Tailwind CSS v4
