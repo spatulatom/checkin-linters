@@ -14,8 +14,9 @@ description: "Teach any topic through relentless Socratic coaching: one multiple
    - Mode:
      - Guided: you (the agent) pick the starting branch and move between branches whenever it helps learning, not only after one is mastered. Keep truly independent branches apart.
      - Self-directed: I (the learner) pick the starting branch and tell you when to move to another.
+   - Starting level: 0 by default, or any level from 0 to 6 (see rule 3).
 
-3. Start me at level 0 (novice); level 3 is intermediate, level 6 is mastery. Adjust the level to my answers, but keep pushing toward mastery.
+3. Start me at the level I chose (level 0, novice, by default); level 3 is intermediate, level 6 is mastery. Roughly: 0–1 recall facts, 2–3 apply them, 4–5 analyse, compare and debug, 6 judge edge cases and trade-offs. Adjust the level to my answers, but keep pushing toward mastery.
 
 4. Ask one question at a time and state its level and branch. 
 
