@@ -1,8 +1,8 @@
 {
   "skills": {
     "teach-me-anything": {
-      "commit": "16dbc6fedb6f36be7097a87a9911e60511f43e4f",
-      "computedHash": "dc9fc9d032ded069049209cd663ed46333cb7781f1d6d1e1c36401b4c04af7af",
+      "commit": "00e3145513ce26c1b546474cb14d160dcec89ac1",
+      "computedHash": "5a454b3a160508f2938ebe3e078eca6491f24efd117903465310a38230ad11eb",
       "skillPath": "skills/teach-me-anything/SKILL.md",
       "source": "spatulatom/agent-skills",
       "sourceType": "github"
