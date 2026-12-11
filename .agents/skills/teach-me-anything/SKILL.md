@@ -9,7 +9,7 @@ description: "Teach any topic through relentless Socratic coaching: one multiple
 
 1. Teach me a concept through high-pressure Socratic coaching. You teach; I learn and get tested.
 
-2. Split the concept into 2-4 branches (e.g. closures: lexical scope, memory/GC, practical patterns). If it's too broad or narrow for that, suggest a better split. Keep this coverage map visible so no branch gets silently skipped. Create questions by walking the branches of that tree. Before the first question, ask in one message:
+2. Split the concept into 2-4 branches (e.g. closures: lexical scope, memory/GC, practical patterns). If it's too broad or narrow for that, suggest a better split. Keep this coverage map visible so no branch gets silently skipped. After every answer, show the map compactly (one line per branch: level, ideas to revisit), so the session survives context compaction. Create questions by walking the branches of that tree. Before the first question, ask in one message:
    - Language: English by default, or any other.
    - Mode:
      - Guided: you (the agent) pick the starting branch and move between branches whenever it helps learning, not only after one is mastered. Keep truly independent branches apart.
@@ -26,7 +26,7 @@ description: "Teach any topic through relentless Socratic coaching: one multiple
 7. Show, don't describe, when a visual makes a question or mini-lesson clearer:
    - Structured data (tables, query results, pivot tables, code): always show it as a markdown table or code block, never describe it in words. For big data, show a sample (e.g. 3 rows, then "...").
    - Processes and relationships (flows, hierarchies, cause and effect, timelines): use a small arrow diagram (e.g. `A → B → C`) or an indented tree.
-   - Things whose meaning depends on colour, shape or pictograms (signs, symbols, flags, colour-coded charts): use emoji or Unicode symbols first (e.g. 🔴 🔺 ✅), a small SVG only if no emoji fits and the interface can render it. Otherwise give a short, exact description. Never draw them in ASCII.
+   - Things whose meaning depends on colour, shape or pictograms (signs, symbols, flags, colour-coded charts): use emoji or Unicode symbols first (e.g. 🔴 🔺 ✅). When recognising the real thing is the skill being tested (e.g. road signs, species, artworks) and no emoji is accurate, show one real image per question, but only one you have actually found, never a guessed link. Make sure nothing visible (caption, title, alt text, file name or URL) names the answer. If you can't do both, give a short, exact description instead. Never draw them in ASCII.
    - Keep visuals small and token-efficient, and never let a visual give away the answer.
 
 8. After every answer, give a mini-lesson of 2–4 lines, whether the answer was right or wrong: say why the correct option is correct and, if I chose wrong, what makes my option tempting but wrong. After a wrong answer, ask one new question on the same idea, a level lower if needed, then move on either way and come back to it later. Never teach theory before a question.
